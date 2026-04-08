@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robot Path Planner — Intelligent Navigation Simulator</title>
+  <meta name="description" content="Interactive robot path planning simulator with live visualization, multiple algorithm support, traffic signals, and Dijkstra's shortest path optimization." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-brand">
+        <div class="robot-icon">🤖</div>
+        <div class="brand-text">
+          <h1>RoboNav<span class="accent">AI</span></h1>
+          <p class="tagline">Intelligent Path Planning Simulator</p>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="stat-pill" id="stat-cities">
+          <span class="stat-icon">🏙️</span>
+          <span id="city-count">0</span> Cities
+        </div>
+        <div class="stat-pill" id="stat-paths">
+          <span class="stat-icon">🛣️</span>
+          <span id="path-count">0</span> Paths Found
+        </div>
+        <div class="stat-pill" id="stat-optimal">
+          <span class="stat-icon">⚡</span>
+          Cost: <span id="optimal-cost">—</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-layout">
+      <!-- Left Panel: Controls -->
+      <aside class="left-panel" id="left-panel">
+        <div class="panel-section">
+          <h3 class="section-title"><span class="dot green"></span> Environment Setup</h3>
+          <div class="map-preset-grid">
+            <button class="preset-btn active" id="preset-city" onclick="loadPreset('city')">
+              <span>🇮🇳</span> South India
+            </button>
+            <button class="preset-btn" id="preset-maze" onclick="loadPreset('maze')">
+              <span>🗺️</span> Pan India
+            </button>
+            <button class="preset-btn" id="preset-highway" onclick="loadPreset('highway')">
+              <span>🛣️</span> NH Corridor
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="section-title"><span class="dot blue"></span> Route Configuration</h3>
+          <div class="form-group">
+            <label for="start-select">🚀 Start City</label>
+            <select id="start-select">
+              <option value="">Select Start...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="end-select">🎯 Destination City</label>
+            <select id="end-select">
+              <option value="">Select Destination...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="algo-select">🧠 Algorithm</label>
+            <select id="algo-select">
+              <option value="dijkstra">Dijkstra's (Shortest Path)</option>
+              <option value="astar">A* (Heuristic)</option>
+              <option value="bfs">BFS (Fewest Hops)</option>
+              <option value="dfs">DFS (Depth-First)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="find-paths-btn" onclick="findAllPaths()">
+            <span>🔍</span> Find All Paths
+          </button>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="section-title"><span class="dot orange"></span> Legend</h3>
+          <div class="legend-grid">
+            <div class="legend-item"><div class="legend-dot start"></div> Start City</div>
+            <div class="legend-item"><div class="legend-dot end"></div> Destination</div>
+            <div class="legend-item"><div class="legend-dot waypoint"></div> Waypoint</div>
+            <div class="legend-item"><div class="legend-dot signal red-signal"></div> Red Signal</div>
+            <div class="legend-item"><div class="legend-dot signal green-signal"></div> Green Signal</div>
+            <div class="legend-item"><div class="legend-dot optimal"></div> Optimal Path</div>
+            <div class="legend-item"><div class="legend-dot cross-traffic"></div> Cross Traffic</div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="section-title"><span class="dot purple"></span> Simulation</h3>
+          <div class="speed-control">
+            <label>Speed: <span id="speed-label">Normal</span></label>
+            <input type="range" id="speed-slider" min="1" max="5" value="3" oninput="updateSpeed(this.value)" />
+          </div>
+          <div class="sim-buttons">
+            <button class="btn btn-sim" id="sim-btn" onclick="toggleSimulation()" disabled>
+              <span id="sim-icon">▶</span> <span id="sim-label">Simulate</span>
+            </button>
+            <button class="btn btn-reset" onclick="resetSimulation()">
+              <span>↺</span> Reset
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Canvas -->
+      <main class="canvas-area">
+        <div class="canvas-toolbar">
+          <div class="toolbar-group">
+            <button class="tool-btn active" id="tool-select" onclick="setTool('select')" title="Select tool">
+              ↖ Select
+            </button>
+            <button class="tool-btn" id="tool-signal" onclick="setTool('signal')" title="Add signal">
+              🚦 Add Signal
+            </button>
+          </div>
+          <div class="canvas-info" id="canvas-info">Click cities to select Start → End</div>
+          <div class="toolbar-group right">
+            <button class="tool-btn" onclick="zoomIn()" title="Zoom in">＋</button>
+            <button class="tool-btn" onclick="zoomOut()" title="Zoom out">－</button>
+            <button class="tool-btn" onclick="resetZoom()" title="Reset zoom">⊡</button>
+          </div>
+        </div>
+        <div class="canvas-wrapper" id="canvas-wrapper">
+          <canvas id="map-canvas"></canvas>
+        </div>
+      </main>
+
+      <!-- Right Panel: Paths -->
+      <aside class="right-panel" id="right-panel">
+        <div class="panel-section paths-panel">
+          <h3 class="section-title"><span class="dot cyan"></span> All Possible Paths</h3>
+          <div class="paths-empty" id="paths-empty">
+            <div class="empty-icon">🗺️</div>
+            <p>Select start & destination then click "Find All Paths"</p>
+          </div>
+          <div class="paths-list" id="paths-list"></div>
+        </div>
+
+        <div class="panel-section log-panel">
+          <h3 class="section-title"><span class="dot yellow"></span> Simulation Log</h3>
+          <div class="sim-log" id="sim-log">
+            <div class="log-entry init">🤖 Robot ready. Configure your route to begin.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Signal Status Bar -->
+    <div class="signal-bar" id="signal-bar">
+      <div class="signal-bar-title">🚦 Traffic Signals</div>
+      <div class="signals-container" id="signals-container"></div>
+    </div>
+  </div>
+
+  <script src="graph.js"></script>
+  <script src="algorithms.js"></script>
+  <script src="renderer.js"></script>
+  <script src="simulation.js"></script>
+  <script src="ui.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

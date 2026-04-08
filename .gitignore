@@ -1,0 +1,17 @@
+# Generated documents
+RoboNavAI_IEEE_Paper.docx
+~$boNavAI_IEEE_Paper.docx
+generate_docx.py
+conference_paper.md
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
